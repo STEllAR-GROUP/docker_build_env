@@ -36,36 +36,40 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     echo "deb-src http://archive.ubuntu.com/ubuntu jammy-updates multiverse" >> /etc/apt/sources.list && \
     echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy main" >> /etc/apt/sources.list && \
     echo "deb-src http://apt.llvm.org/jammy/ llvm-toolchain-jammy main" >> /etc/apt/sources.list && \
+    echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-20 main" >> /etc/apt/sources.list && \
+    echo "deb-src http://apt.llvm.org/jammy/ llvm-toolchain-jammy-20 main" >> /etc/apt/sources.list && \
     echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-22 main" >> /etc/apt/sources.list && \
     echo "deb-src http://apt.llvm.org/jammy/ llvm-toolchain-jammy-22 main" >> /etc/apt/sources.list && \
+    echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-23 main" >> /etc/apt/sources.list && \
+    echo "deb-src http://apt.llvm.org/jammy/ llvm-toolchain-jammy-23 main" >> /etc/apt/sources.list && \
     rm -rf /var/lib/apt/lists/*
 
 RUN apt-get update && apt-get install -y            \
                     jq                              \
                     kmod                            \
                     binutils                        \
-                    clang-22                        \
-                    clang-tools-22                  \
-                    clang-22-doc                    \
-                    libclang-common-22-dev          \
-                    libclang-22-dev                 \
-                    libclang1-22                    \
+                    clang-23                        \
+                    clang-tools-23                  \
+                    clang-23-doc                    \
+                    libclang-common-23-dev          \
+                    libclang-23-dev                 \
+                    libclang1-23                    \
+                    clang-format-20                 \
                     clang-format-22                 \
-                    clangd-22                       \
-                    clang-tidy-22                   \
-                    libc++-22                       \
-                    libc++-22-dev                   \
-                    libc++abi-22-dev                \
-                    libllvm-22-ocaml-dev            \
-                    llvm-22                         \
-                    llvm-22-dev                     \
-                    llvm-22-doc                     \
-                    llvm-22-examples                \
-                    llvm-22-runtime                 \
-                    liblldb-22-dev                  \
-                    libomp-22-dev                   \
+                    clang-format-23                 \
+                    clangd-23                       \
+                    clang-tidy-23                   \
+                    libc++-23-dev                   \
+                    libc++abi-23-dev                \
+                    llvm-23                         \
+                    llvm-23-dev                     \
+                    llvm-23-doc                     \
+                    llvm-23-examples                \
+                    llvm-23-runtime                 \
+                    liblldb-23-dev                  \
+                    libomp-23-dev                   \
                     libomp5                         \
-                    lld-22                          \
+                    lld-23                          \
                     libasio-dev                     \
                     libhwloc-dev                    \
                     libltdl-dev                     \
@@ -118,8 +122,8 @@ RUN wget -q https://github.com/mozilla/grcov/releases/download/v0.7.1/grcov-linu
     mv grcov /usr/bin && \
     rm grcov.tar.bz2
 
-ENV CC=clang-22
-ENV CXX=clang++-22
+ENV CC=clang-23
+ENV CXX=clang++-23
 
 COPY docs_requirements.txt docs_requirements.txt
 
