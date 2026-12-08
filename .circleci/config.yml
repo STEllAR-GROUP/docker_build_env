@@ -209,14 +209,14 @@ jobs:
                         docker push ${IMAGE_NAME_VERSIONED}
                     fi
 
-    # Build docker image for building hpx using gcc trunk (currently v16)
+    # Build docker image for building hpx using gcc trunk (currently v17)
     build_gcc_trunk_image:
         docker:
             - image: docker:17.05.0-ce-git
         environment:
             IMAGE_FOLDER_NAME: gcc_trunk_build_env
             IMAGE_NAME_LATEST: stellargroup/gcc_trunk_build_env:latest
-            IMAGE_NAME_VERSIONED: stellargroup/gcc_trunk_build_env:1
+            IMAGE_NAME_VERSIONED: stellargroup/gcc_trunk_build_env:3
         steps:
             - checkout
             - setup_remote_docker

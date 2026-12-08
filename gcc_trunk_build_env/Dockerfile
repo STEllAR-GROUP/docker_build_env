@@ -36,7 +36,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libisl-dev \
  && rm -rf /var/lib/apt/lists/*
 
-RUN git clone --depth=1 --branch=trunk https://gcc.gnu.org/git/gcc.git /src/gcc
+# GCC branch or tag to build; the commit built is recorded in
+# /usr/local/GCC_COMMIT of the final image
+ARG GCC_REF=trunk
+RUN git clone --depth=1 --branch=${GCC_REF} https://gcc.gnu.org/git/gcc.git \
+        /src/gcc
 WORKDIR /src/gcc
 RUN ./contrib/download_prerequisites
 RUN mkdir /build && cd /build && \
@@ -47,7 +51,7 @@ RUN mkdir /build && cd /build && \
         --enable-checking=release \
         --enable-host-shared
 RUN make -C /build -j$(nproc)
-RUN make -C /build install
+RUN make -C /build install && git -C /src/gcc rev-parse HEAD > /gcc/GCC_COMMIT
 
 # runtime image
 FROM ubuntu:24.04
