@@ -1,0 +1,212 @@
+# Copyright (c) 2018 Thomas Heller
+#               2018 Patrick Diehl
+#               2026 TheHPXProject
+#
+# Distributed under the Boost Software License, Version 1.0. (See accompanying
+# file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+
+# Builds and tests the Docker images, and publishes them on Docker Hub as
+# stellargroup/<image>:<version> and stellargroup/<image>:latest.
+#
+# Pushes and pull requests build the images whose version isn't on Docker Hub
+# yet, and (except on master) those whose directory has changed. Images are
+# published from master only. A version that is already on Docker Hub is never
+# replaced, unless the workflow is started by hand with 'overwrite'.
+#
+# Publishing needs the repository secrets DOCKER_USER and DOCKER_PASS.
+
+name: Docker images
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Image to build (e.g. build_env), 'all', or 'missing'"
+        default: missing
+      overwrite:
+        description: Replace versions that are already on Docker Hub
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: ${{ matrix.image }}
+    # a branch of this repository is already built by its push
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    concurrency:
+      group: ${{ github.ref }}-${{ matrix.image }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # hpx_options: CMake options for building HPX's core module as a test,
+        # no test without them
+        include:
+          - image: build_env
+            version: 24
+            folder: hpx_build_env
+            hpx_options: -DHPX_WITH_MALLOC=jemalloc
+
+          - image: minimal_env
+            version: 2
+            folder: minimal_env
+
+          - image: hip_build_env
+            version: 14
+            folder: hip_hpx_build_env
+            hpx_options: -DHPX_WITH_MALLOC=jemalloc
+
+          - image: crosscompile_arm_sve_build_env
+            version: 3
+            folder: hpx_crosscompile_arm_sve_build_env
+            hpx_options: >-
+              -DHPX_WITH_MALLOC=system
+              -DCMAKE_BUILD_TYPE=Release
+              -DHPX_WITH_FETCH_ASIO=ON
+              -DHPX_WITH_CXX_STANDARD=20
+              -DCMAKE_CXX_FLAGS=-march=armv8-a+sve
+              -DBOOST_ROOT=/opt/install/boost/release/boost
+              -DHWLOC_ROOT=/opt/install/hwloc
+              -DHPX_WITH_GENERIC_CONTEXT_COROUTINES=On
+              -DCMAKE_SYSTEM_NAME=Linux
+              -DCMAKE_SYSTEM_PROCESSOR=arm
+
+          - image: crosscompile_riscv_build_env
+            version: 1
+            folder: hpx_crosscompile_riscv_build_env
+            hpx_options: >-
+              -DHPX_WITH_MALLOC=system
+              -DCMAKE_BUILD_TYPE=Release
+              -DHPX_WITH_FETCH_ASIO=ON
+              -DHPX_WITH_CXX_STANDARD=20
+              -DHPX_WITH_GENERIC_CONTEXT_COROUTINES=On
+              -DCMAKE_SYSTEM_NAME=Linux
+              -DCMAKE_SYSTEM_PROCESSOR=riscv64
+              -DCMAKE_LIBRARY_ARCHITECTURE=riscv64-linux-gnu
+
+          - image: chplx_build_env
+            version: 3
+            folder: chplx_build_env
+            hpx_options: >-
+              -DHPX_WITH_MALLOC=jemalloc
+              -DHPX_WITH_CXX_STANDARD=20
+              -DCMAKE_CXX_FLAGS=-stdlib=libc++
+
+          # Clang with support for reflection (P2996)
+          - image: clang_p2996_build_env
+            version: 1
+            folder: clang_p2996_build_env
+
+          # GCC trunk (currently v17)
+          - image: gcc_trunk_build_env
+            version: 3
+            folder: gcc_trunk_build_env
+
+          # MPI, OpenSHMEM, GASNet, LCI, and LCW parcelports
+          - image: parcelport_build_env
+            version: 1
+            folder: parcelport_build_env
+
+          - image: hpxmp_build_env
+            version: 1
+            folder: hpxmp_build_env
+
+    env:
+      IMAGE: ${{ matrix.image }}
+      FOLDER: ${{ matrix.folder }}
+      NAME_LATEST: stellargroup/${{ matrix.image }}:latest
+      NAME_VERSIONED: stellargroup/${{ matrix.image }}:${{ matrix.version }}
+      HPX_OPTIONS: ${{ matrix.hpx_options }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Decide what to do
+        id: plan
+        env:
+          VERSION: ${{ matrix.version }}
+          REQUESTED: ${{ inputs.image || 'missing' }}
+          OVERWRITE: ${{ inputs.overwrite || false }}
+        run: |
+          status=$(curl -sS --retry 5 -o /dev/null -w '%{http_code}' \
+            "https://hub.docker.com/v2/repositories/stellargroup/$IMAGE/tags/$VERSION")
+          case $status in
+            200) missing=false ;;
+            404) missing=true ;;
+            *) echo "::error::Docker Hub answered with $status"; exit 1 ;;
+          esac
+
+          build=false
+          case $REQUESTED in
+            all | "$IMAGE") build=true ;;
+            missing)
+              build=$missing
+              if [ "$GITHUB_REF" != refs/heads/master ] &&
+                 ! git diff --quiet origin/master...HEAD -- "$FOLDER"; then
+                build=true
+              fi ;;
+          esac
+
+          publish=false
+          if [ "$build" = true ] && [ "$GITHUB_REF" = refs/heads/master ] &&
+             { [ "$missing" = true ] || [ "$OVERWRITE" = true ]; }; then
+            publish=true
+          fi
+
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "$NAME_VERSIONED: missing=$missing build=$build publish=$publish" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Free disk space
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Build the image
+        if: steps.plan.outputs.build == 'true'
+        run: docker build -t "$NAME_LATEST" -t "$NAME_VERSIONED" "$FOLDER"
+
+      - name: Test the image with HPX
+        if: steps.plan.outputs.build == 'true' && matrix.hpx_options
+        run: |
+          git clone --depth=1 https://github.com/TheHPXProject/hpx.git \
+            "$RUNNER_TEMP/hpx"
+          mkdir "$RUNNER_TEMP/hpx/build"
+          # git in the container refuses directories of other users
+          sudo chown -R root:root "$RUNNER_TEMP/hpx"
+          run() {
+            docker run --rm -v "$RUNNER_TEMP/hpx:/hpx" -w /hpx/build \
+              "$NAME_VERSIONED" "$@"
+          }
+          run printenv
+          run cmake --version
+          # shellcheck disable=SC2086 # several options
+          run cmake .. -G Ninja $HPX_OPTIONS
+          run ninja core
+
+      - name: Log in to Docker Hub
+        if: steps.plan.outputs.publish == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PASS }}
+
+      - name: Publish the image
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          docker push "$NAME_VERSIONED"
+          docker push "$NAME_LATEST"

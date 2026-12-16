@@ -8,8 +8,7 @@
 # directories, /usr/lib/riscv64-linux-gnu), so QEMU finds them without options.
 
 # The images built from this Dockerfile are versioned with an incrementing
-# number in .circleci/config.yml. The version is set in the environment variable
-# IMAGE_NAME_VERSIONED.
+# number in .github/workflows/images.yml (version).
 #
 # IMPORTANT: Unless you are 100% sure that the changes to this file will produce
 # an image that is compatible with the previous image please increment the
