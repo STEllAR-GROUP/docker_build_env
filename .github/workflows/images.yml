@@ -99,6 +99,7 @@ jobs:
             folder: chplx_build_env
             hpx_options: >-
               -DHPX_WITH_MALLOC=jemalloc
+              -DHPX_WITH_FETCH_BOOST=ON
               -DHPX_WITH_CXX_STANDARD=20
               -DCMAKE_CXX_FLAGS=-stdlib=libc++
 
