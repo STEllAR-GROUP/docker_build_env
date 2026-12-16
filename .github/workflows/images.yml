@@ -57,8 +57,9 @@ jobs:
             hpx_options: -DHPX_WITH_MALLOC=jemalloc
 
           - image: minimal_env
-            version: 2
+            version: 3
             folder: minimal_env
+            hpx_options: -DHPX_WITH_MALLOC=jemalloc
 
           - image: hip_build_env
             version: 14
@@ -94,7 +95,7 @@ jobs:
               -DCMAKE_LIBRARY_ARCHITECTURE=riscv64-linux-gnu
 
           - image: chplx_build_env
-            version: 3
+            version: 4
             folder: chplx_build_env
             hpx_options: >-
               -DHPX_WITH_MALLOC=jemalloc

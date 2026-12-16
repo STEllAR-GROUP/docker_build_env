@@ -14,7 +14,7 @@
 # can be updated and tested in a separate PR without risking breaking open pull
 # request builds.
 
-FROM ubuntu:focal
+FROM ubuntu:jammy
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -24,45 +24,43 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     wget https://apt.llvm.org/llvm-snapshot.gpg.key --no-check-certificate && \
     apt-key add llvm-snapshot.gpg.key && \
     apt update && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal main restricted" >> /etc/apt/sources.list && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal-updates main restricted" >> /etc/apt/sources.list && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal universe" >> /etc/apt/sources.list && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal-updates universe" >> /etc/apt/sources.list && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal multiverse" >> /etc/apt/sources.list && \
-    echo "deb-src http://archive.ubuntu.com/ubuntu focal-updates multiverse" >> /etc/apt/sources.list && \
-    echo "deb http://apt.llvm.org/focal/ llvm-toolchain-focal main" >> /etc/apt/sources.list && \
-    echo "deb-src http://apt.llvm.org/focal/ llvm-toolchain-focal main" >> /etc/apt/sources.list && \
-    echo "deb http://apt.llvm.org/focal/ llvm-toolchain-focal-15 main" >> /etc/apt/sources.list && \
-    echo "deb-src http://apt.llvm.org/focal/ llvm-toolchain-focal-15 main" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy main restricted" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy-updates main restricted" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy universe" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy-updates universe" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy multiverse" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.ubuntu.com/ubuntu jammy-updates multiverse" >> /etc/apt/sources.list && \
+    echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-17 main" >> /etc/apt/sources.list && \
+    echo "deb-src http://apt.llvm.org/jammy/ llvm-toolchain-jammy-17 main" >> /etc/apt/sources.list && \
     rm -rf /var/lib/apt/lists/*
 
 RUN apt-get update &&                               \
     apt-get install --no-install-recommends -y      \
-                    clang-15                        \
-                    clang-tools-15                  \
-                    clang-15-doc                    \
-                    libclang-common-15-dev          \
-                    libclang-15-dev                 \
-                    libclang1-15                    \
-                    clang-format-15                 \
-                    python3-clang-15                \
-                    clangd-15                       \
-                    clang-tidy-15                   \
-                    libc++-15-dev                   \
-                    libc++abi-15-dev                \
-                    libllvm-15-ocaml-dev            \
-                    libllvm15                       \
-                    llvm-15                         \
-                    llvm-15-dev                     \
-                    llvm-15-doc                     \
-                    llvm-15-examples                \
-                    llvm-15-runtime                 \
-                    libc++1-15                      \
-                    libc++abi1-15                   \
-                    liblldb-15-dev                  \
-                    libomp-15-dev                   \
-                    libomp5-15                      \
-                    lld-15                          \
+                    clang-17                        \
+                    clang-tools-17                  \
+                    clang-17-doc                    \
+                    libclang-common-17-dev          \
+                    libclang-17-dev                 \
+                    libclang1-17                    \
+                    clang-format-17                 \
+                    python3-clang-17                \
+                    clangd-17                       \
+                    clang-tidy-17                   \
+                    libc++-17-dev                   \
+                    libc++abi-17-dev                \
+                    libllvm-17-ocaml-dev            \
+                    libllvm17                       \
+                    llvm-17                         \
+                    llvm-17-dev                     \
+                    llvm-17-doc                     \
+                    llvm-17-examples                \
+                    llvm-17-runtime                 \
+                    libc++1-17                      \
+                    libc++abi1-17                   \
+                    liblldb-17-dev                  \
+                    libomp-17-dev                   \
+                    libomp5-17                      \
+                    lld-17                          \
                     zip curl                        \
                     jq                              \
                     kmod                            \
@@ -99,7 +97,7 @@ RUN apt-get update &&                               \
                     devscripts                      \
                     zlib1g-dev                      \
                     wget                            \
-                    python3.8-venv
+                    python3-venv
 
 # Get cmake files (in separate RUN command to get cached)
 RUN wget -q https://cmake.org/files/v3.19/cmake-3.19.8-Linux-x86_64.tar.gz -O cmake.tar.gz && \
@@ -122,7 +120,7 @@ ENV PATH="$PYTHON_VENV/bin:$PATH"
 
 RUN pip3 install --upgrade pip && pip3 install -r docs_requirements.txt paramiko cmake_format
 
-ENV CC=clang-15
-ENV CXX=clang++-15
+ENV CC=clang-17
+ENV CXX=clang++-17
 
 # IMPORTANT: Did you read the note at the top of the file?
